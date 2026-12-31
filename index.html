@@ -15,6 +15,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -185,7 +186,7 @@
     <div id="modeBanner" class="mb-4 rounded-xl px-4 py-2.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 border bg-amber-50/80 border-amber-200 text-amber-900">
       <div class="flex items-center gap-2">
         <i data-lucide="shield-check" class="w-4 h-4 text-amber-600 shrink-0"></i>
-        <span id="modeBannerText"><strong>Viewer Mode:</strong> Public log sab kuch dekh sakte hain. Changes karne ke liye upar <strong>Viewer</strong> par click karke Admin login karein (Demo PIN: <strong>1234</strong>).</span>
+        <span id="modeBannerText"><strong>Open Member Portal:</strong> Anyone can join via <strong>Add Member</strong>, sign in by mobile number, or donate via QR. Operator controls require Admin login.</span>
       </div>
       <button id="btnBannerAction" class="text-xs font-semibold underline text-amber-800 hover:text-amber-950">Admin Login</button>
     </div>
@@ -621,20 +622,27 @@
     </button>
   </nav>
 
-  <!-- MODAL: Admin Login -->
-  <div id="modalAdmin" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-stone-200 space-y-4 fade-in">
+  <!-- MODAL: Admin Login (Firebase Email/Password Auth) -->
+  <div id="modalAdmin" class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-stone-200 space-y-4 popup-card">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="shield-check" class="w-5 h-5 text-brand-600"></i> Admin Operator Login
+          <i data-lucide="shield-check" class="w-5 h-5 text-brand-600"></i> Admin Secure Login
         </h3>
         <button data-close-modal="modalAdmin" class="p-1 rounded-lg hover:bg-stone-100"><i data-lucide="x" class="w-5 h-5 text-slate-500"></i></button>
       </div>
-      <p class="text-sm text-slate-600">Sirf authorized Operator hi data add, edit ya delete kar sakta hai. Is demo ka PIN hai: <strong class="text-slate-900">1234</strong></p>
+      <p class="text-xs text-slate-600">Sirf authorized Samiti Admin hi apna Email aur Password daalkar Works, Programs, Budget aur Delete control kar sakte hain.</p>
       <form id="adminLoginForm" class="space-y-3">
-        <input id="adminPinInput" type="password" maxlength="6" placeholder="Enter PIN (1234)" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-center text-lg tracking-widest font-bold focus:outline-none focus:ring-2 focus:ring-brand-400" />
-        <p id="adminPinError" class="text-xs text-rose-600 hidden font-medium">Galat PIN! Demo PIN 1234 try karein.</p>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">Unlock Admin Mode</button>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Admin Email</label>
+          <input id="adminEmailInput" type="email" required placeholder="rohitashkumar36421@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+          <input id="adminPasswordInput" type="password" required placeholder="Enter Admin Password" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
+        </div>
+        <p id="adminPinError" class="text-xs text-rose-600 hidden font-medium">Login failed. Email ya password check karein.</p>
+        <button id="btnAdminSubmit" type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition shadow-sm">Login as Admin</button>
       </form>
     </div>
   </div>
@@ -966,7 +974,7 @@
       const STORAGE_KEY = 'samiti_portal_data_v2';
       const ACTIVE_MEMBER_KEY = 'samiti_active_member_id';
       const LANG_KEY = 'samiti_portal_lang';
-      const ADMIN_PIN = '1234';
+      const ADMIN_EMAIL = 'rohitashkumar36421@gmail.com';
 
       const I18N = {
         en: {
@@ -999,7 +1007,7 @@
           activeMember: 'Active Member', btnMyProfile: 'My Profile', btnSwitch: 'Switch',
           memberLogin: 'Member Login', mobileEnter: 'Enter mobile',
           adminLabel: 'Admin', adminOnLabel: 'Admin ON',
-          adminBannerViewer: '<strong>Open Member Portal:</strong> Anyone can join via <strong>Add Member</strong> or sign in by mobile number. For operator edits, Admin PIN: <strong>1234</strong>.',
+          adminBannerViewer: '<strong>Open Member Portal:</strong> Anyone can join via <strong>Add Member</strong>, sign in by mobile number, or donate via QR. Operator controls require Admin login.',
           adminBannerActive: '<strong>Admin Mode Active:</strong> You can now manage Works, Programs, Budget and delete records.',
           btnAdminLogin: 'Admin Login', btnLockAdmin: 'Lock Admin',
           openRegBadge: '<strong>Open Registration:</strong> Anyone can register without Admin login and see their name in the Members list immediately.',
@@ -1053,7 +1061,7 @@
           activeMember: 'सक्रिय सदस्य', btnMyProfile: 'मेरी प्रोफ़ाइल', btnSwitch: 'बदलें',
           memberLogin: 'सदस्य लॉगिन', mobileEnter: 'मोबाइल से जुड़ें',
           adminLabel: 'एडमिन', adminOnLabel: 'एडमिन चालू',
-          adminBannerViewer: '<strong>ओपन सदस्य पोर्टल:</strong> कोई भी <strong>नया सदस्य जोड़ें</strong> से जुड़ सकता है या मोबाइल नंबर से प्रवेश कर सकता है। ऑपरेटर एडिट के लिए एडमिन पिन: <strong>1234</strong>।',
+          adminBannerViewer: '<strong>ओपन सदस्य पोर्टल:</strong> कोई भी <strong>नया सदस्य जोड़ें</strong> से जुड़ सकता है, मोबाइल नंबर से प्रवेश कर सकता है या दान कर सकता है। एडिट कंट्रोल केवल एडमिन लॉगिन से खुलेंगे।',
           adminBannerActive: '<strong>एडमिन मोड चालू:</strong> अब आप कार्य, कार्यक्रम, बजट और सदस्य रिकॉर्ड मैनेज कर सकते हैं।',
           btnAdminLogin: 'एडमिन लॉगिन', btnLockAdmin: 'लॉक करें',
           openRegBadge: '<strong>ओपन रजिस्ट्रेशन:</strong> कोई भी सदस्य बिना एडमिन लॉगिन के जुड़ सकता है और तुरंत सदस्य सूची में अपना नाम देख सकता है।',
@@ -1344,6 +1352,7 @@
       };
 
       let db = null;
+      let auth = null;
       let firebaseReady = false;
       let syncTimer = null;
       let lastSyncedSnapshot = {
@@ -1371,7 +1380,7 @@
       }
 
       async function pushChangesToFirestore() {
-        if (!db || !firebaseReady) return;
+        if (!db || !firebaseReady || !isAdmin) return;
         setCloudBadge('saving');
         try {
           const batch = db.batch();
@@ -1451,16 +1460,21 @@
             firebase.initializeApp(FIREBASE_CONFIG);
           }
           db = firebase.firestore();
-
-          // Check if cloud database has any data yet (first-time seed)
-          const metaSnap = await db.collection('meta').doc('settings').get();
-          if (!metaSnap.exists) {
-            // Seed starter data once so every phone opens with full portal
-            firebaseReady = true;
-            await pushChangesToFirestore();
-          } else {
-            firebaseReady = true;
+          if (firebase.auth) {
+            auth = firebase.auth();
+            auth.onAuthStateChanged(user => {
+              const allowed = !!(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+              isAdmin = allowed;
+              updateAdminUI();
+              renderMembers();
+              renderWorks();
+              renderPrograms();
+              renderBudget();
+              renderDonors();
+            });
           }
+
+          firebaseReady = true;
 
           // Real-time listeners on all collections
           db.collection('meta').doc('settings').onSnapshot(doc => {
@@ -2116,15 +2130,18 @@
 
       document.getElementById('btnAdminToggle').addEventListener('click', () => {
         if (isAdmin) {
+          if (auth) auth.signOut().catch(() => {});
           isAdmin = false;
           updateAdminUI();
           renderMembers();
           renderWorks();
           renderPrograms();
           renderBudget();
-          showToast('Viewer Mode ON (Admin locked).', 'info');
+          renderDonors();
+          showToast('Admin logout ho gaya.', 'info', 'Locked');
         } else {
-          document.getElementById('adminPinInput').value = '';
+          document.getElementById('adminEmailInput').value = ADMIN_EMAIL;
+          document.getElementById('adminPasswordInput').value = '';
           document.getElementById('adminPinError').classList.add('hidden');
           openModal('modalAdmin');
         }
@@ -2189,16 +2206,39 @@
         document.getElementById('btnWelcomeViewProfile').click();
       });
 
-      document.getElementById('adminLoginForm').addEventListener('submit', e => {
+      document.getElementById('adminLoginForm').addEventListener('submit', async e => {
         e.preventDefault();
-        const pin = document.getElementById('adminPinInput').value.trim();
-        if (pin === ADMIN_PIN) {
+        const email = document.getElementById('adminEmailInput').value.trim();
+        const pass = document.getElementById('adminPasswordInput').value;
+        const errEl = document.getElementById('adminPinError');
+        const btn = document.getElementById('btnAdminSubmit');
+        errEl.classList.add('hidden');
+
+        if (email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+          errEl.textContent = 'Sirf authorized Admin Email se hi login ho sakta hai.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (!auth) {
+          errEl.textContent = 'Firebase Auth load nahi hua — internet check karein.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Checking...';
+        try {
+          await auth.signInWithEmailAndPassword(email, pass);
           isAdmin = true;
           closeModal('modalAdmin');
           renderAll();
-          showToast('Admin Mode unlocked! Ab aap edit kar sakte hain.');
-        } else {
-          document.getElementById('adminPinError').classList.remove('hidden');
+          showToast('Admin Mode unlocked! Welcome back.', 'success', 'Admin Verified');
+        } catch (err) {
+          errEl.textContent = 'Galat email ya password. Dobara try karein.';
+          errEl.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Login as Admin';
         }
       });
 
@@ -2363,7 +2403,13 @@
         };
         state.members.unshift(newMember);
         setActiveMemberId(newMember.id);
-        saveState();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+        if (db && firebaseReady) {
+          setCloudBadge('saving');
+          db.collection('members').doc(newMember.id).set(newMember)
+            .then(() => setCloudBadge('live'))
+            .catch(() => { setCloudBadge('local'); showToast('Cloud save failed — check connection/rules.', 'error'); });
+        }
         document.getElementById('btnResetMemberForm').click();
         renderAll();
         switchTab('members');
@@ -2829,15 +2875,24 @@
         if (!Array.isArray(state.donations)) state.donations = [];
         state.donations.unshift(newDonor);
         // Also record in main Budget & Expense income ledger
-        state.transactions.push({
+        const newTxn = {
           id: 't_d_' + Date.now(),
           date: dateStr,
           title: `Donation: ${newDonor.name}${newDonor.note ? ' (' + newDonor.note + ')' : ''}`,
           category: 'Donation',
           type: 'income',
           amount: newDonor.amount
-        });
-        saveState();
+        };
+        state.transactions.push(newTxn);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+        if (db && firebaseReady) {
+          setCloudBadge('saving');
+          Promise.all([
+            db.collection('donations').doc(newDonor.id).set(newDonor),
+            db.collection('transactions').doc(newTxn.id).set(newTxn)
+          ]).then(() => setCloudBadge('live'))
+            .catch(() => { setCloudBadge('local'); showToast('Cloud save failed — check connection/rules.', 'error'); });
+        }
         pendingDonation = null;
         closeModal('modalDonate');
         renderAll();
